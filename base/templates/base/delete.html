@@ -1,0 +1,37 @@
+{% extends 'main.html' %}
+
+{% block title %}Confirm Delete | EduFind{% endblock %}
+
+{% block content %}
+<main class="delete-item layout">
+    <div class="container">
+        <div class="layout__box">
+            <div class="layout__boxHeader">
+                <div class="layout__boxTitle">
+                    <a href="{{ back_url }}">
+                        <svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+                            <title>arrow-left</title>
+                            <path d="M13.723 2.286l-13.723 13.714 13.719 13.714 1.616-1.611-10.96-10.96h27.625v-2.286h-27.625l10.965-10.965-1.616-1.607z"></path>
+                        </svg>
+                    </a>
+                    <h3>Confirm Deletion</h3>
+                </div>
+            </div>
+            <div class="layout__body">
+      <form class="form" method="POST" action="{{ request.get_full_path }}">
+                    {% csrf_token %}
+                    <div class="empty-state empty-state--compact empty-state--danger">
+                        <h3>Delete "{{obj}}"?</h3>
+                        <p>This action cannot be undone. If you are sure, confirm below.</p>
+                    </div>
+
+                    <div class="form__action">
+                        <a class="btn btn--ghost" href="{{ back_url }}">Cancel</a>
+                        <button class="btn btn--danger" type="submit">Delete Permanently</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</main>
+{% endblock content %}

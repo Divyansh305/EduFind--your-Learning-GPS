@@ -1,0 +1,93 @@
+{% extends 'main.html' %}
+
+{% block title %}Developers | EduFind{% endblock %}
+
+{% block content %}
+<main class="layout layout--stacked">
+  <div class="container container--wide">
+    <section class="pageHero">
+      <div>
+        <p class="section-label">Developer directory</p>
+        <h1>Find the seniors, mentors, and builders already active on campus.</h1>
+        <p>
+          Search by name, branch, stack, or college so freshers can discover the right people without relying on random group chats.
+        </p>
+      </div>
+
+      <div class="pageHero__stats">
+        <article class="statCard statCard--inline">
+          <strong>{{ developer_count }}</strong>
+          <span>Profiles</span>
+        </article>
+        <article class="statCard statCard--inline">
+          <strong>{{ mentor_count }}</strong>
+          <span>Mentors</span>
+        </article>
+      </div>
+    </section>
+
+    <form class="pageSearch" method="GET" action="{% url 'developers' %}">
+      <input type="text" name="q" value="{{ q }}" placeholder="Search by name, branch, skill, campus, or bio" />
+      <button class="btn btn--main" type="submit">Search</button>
+    </form>
+
+    <div class="directoryGrid">
+      {% for developer in developers %}
+      <article class="directoryCard">
+        <div class="directoryCard__header">
+          <a href="{% url 'user-profile' developer.id %}" class="roomListRoom__author">
+            <div class="avatar avatar--medium {% if developer.is_open_to_mentor %}active{% endif %}">
+              <img src="{{developer.avatar.url}}" alt="{{ developer.display_name }}" />
+            </div>
+            <div>
+              <h3>{{ developer.display_name }}</h3>
+              <p>@{{ developer.username }}</p>
+            </div>
+          </a>
+          {% if developer.is_open_to_mentor %}
+          <span class="badge badge--success">Mentor</span>
+          {% endif %}
+        </div>
+
+        <p class="directoryCard__headline">{{ developer.headline|default:"Campus developer building useful things." }}</p>
+        <p class="directoryCard__meta">
+          {{ developer.branch|default:"Developer" }}{% if developer.year %} - {{ developer.year }}{% endif %}{% if developer.campus %} - {{ developer.campus }}{% endif %}
+        </p>
+
+        <div class="tag-list">
+          {% for skill in developer.skills_list %}
+          <span class="tag">{{ skill }}</span>
+          {% empty %}
+          <span class="tag tag--muted">No skills added yet</span>
+          {% endfor %}
+        </div>
+
+        <div class="directoryCard__stats">
+          <span>{{ developer.project_count }} projects</span>
+          <span>{{ developer.hosted_room_count }} communities</span>
+        </div>
+
+        <div class="directoryCard__footer">
+          <a href="{% url 'user-profile' developer.id %}" class="directoryCard__link">Open profile</a>
+          {% if request.user.is_authenticated and request.user != developer %}
+          <form action="{% url 'toggle-follow' developer.id %}" method="POST" class="inlineForm">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+            <button class="btn {% if developer.is_followed %}btn--ghost{% else %}btn--main{% endif %}" type="submit">
+              {% if developer.is_followed %}Following{% else %}Follow{% endif %}
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </article>
+      {% empty %}
+      <div class="empty-state">
+        <h3>No developer profiles matched</h3>
+        <p>Try a broader search or invite the first builders on campus to add their profiles here.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+{% endblock content %}
+

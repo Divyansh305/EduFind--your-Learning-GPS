@@ -1,0 +1,30 @@
+<aside class="topics">
+    <div class="topics__header">
+        <h2>Browse Domains</h2>
+        <p>{{ topic_count }} searchable interests</p>
+    </div>
+    <ul class="topics__list">
+        <li>
+            <a href="{% url 'home' %}" class="{% if not request.GET.q and not selected_domain %}active{% endif %}">
+                All domains
+                <span>{{ topic_count }}</span>
+            </a>
+        </li>
+        {% for topic in topics %}
+        <li>
+            <a href="{% url 'home' %}?domain={{topic.name|urlencode}}#communities" class="{% if selected_domain == topic.name %}active{% endif %}">
+                {{topic.name}}
+                <span>{{topic.room_total}}</span>
+            </a>
+        </li>
+        {% endfor %}
+
+    </ul>
+    <a class="btn btn--link" href="{% url 'topics' %}">
+        More domains
+        <svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+            <title>chevron-down</title>
+            <path d="M16 21l-13-13h-3l16 16 16-16h-3l-13 13z"></path>
+        </svg>
+    </a>
+</aside>

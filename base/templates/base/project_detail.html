@@ -1,0 +1,250 @@
+{% extends 'main.html' %}
+
+{% block title %}{{ project.title }} | EduFind{% endblock %}
+
+{% block content %}
+<main class="layout layout--stacked">
+  <div class="container container--wide">
+    <section class="pageHero">
+      <div>
+        <p class="section-label">{{ project.topic.name|default:"Student project workspace" }}</p>
+        <h1>{{ project.title }}</h1>
+        <p>{{ project.summary }}</p>
+      </div>
+
+      <div class="pageHero__stats">
+        <article class="statCard statCard--inline">
+          <strong>{{ project.collaborators_total }}</strong>
+          <span>Collaborators</span>
+        </article>
+        <article class="statCard statCard--inline">
+          <strong>{{ project.pending_request_total }}</strong>
+          <span>Pending Requests</span>
+        </article>
+        <article class="statCard statCard--inline">
+          <strong>{{ project.updated|timesince }}</strong>
+          <span>Since Last Update</span>
+        </article>
+      </div>
+    </section>
+
+    <div class="projectDetailGrid">
+      <div class="projectDetailMain">
+        <section class="projectDetailPanel">
+          <div class="projectDetailPanel__header">
+            <div>
+              <p class="section-label">Project Overview</p>
+              <h3>Collaboration-ready project page</h3>
+            </div>
+            {% if project.looking_for_collaborators %}
+            <span class="badge">Open to collaborators</span>
+            {% endif %}
+          </div>
+
+          <div class="projectMetaGrid">
+            <article class="profilePanel">
+              <h3>Owner</h3>
+              <a href="{% url 'user-profile' project.owner.id %}" class="roomListRoom__author">
+                <div class="avatar avatar--small {% if project.owner.is_open_to_mentor %}active{% endif %}">
+                  <img src="{{ project.owner.avatar.url }}" alt="{{ project.owner.display_name }}" />
+                </div>
+                <span>{{ project.owner.display_name }}</span>
+              </a>
+            </article>
+
+            <article class="profilePanel">
+              <h3>Stack</h3>
+              <div class="tag-list">
+                {% for item in project.stack_list %}
+                <span class="tag">{{ item }}</span>
+                {% empty %}
+                <span class="tag tag--muted">Stack details not added yet</span>
+                {% endfor %}
+              </div>
+            </article>
+          </div>
+
+          <article class="profilePanel">
+            <h3>What This Project Needs</h3>
+            <p>{{ project.collaboration_needs|default:"The owner has not listed specific support areas yet. Review the summary and reach out if you can help." }}</p>
+          </article>
+
+          <article class="profilePanel">
+            <h3>Project Links</h3>
+            <div class="projectCard__links">
+              {% if project.github_url %}
+              <a href="{{ project.github_url }}" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+              {% endif %}
+              {% if project.demo_url %}
+              <a href="{{ project.demo_url }}" target="_blank" rel="noopener noreferrer">Live Demo</a>
+              {% endif %}
+              <a href="{% url 'user-profile' project.owner.id %}">View owner profile</a>
+            </div>
+          </article>
+        </section>
+
+        {% if request.user == project.owner %}
+        <section class="projectDetailPanel">
+          <div class="projectDetailPanel__header">
+            <div>
+              <p class="section-label">Owner Actions</p>
+              <h3>Manage this workspace</h3>
+            </div>
+          </div>
+          <div class="projectActionRow">
+            <a href="{% url 'update-project' project.id %}" class="btn btn--ghost">Edit Project</a>
+            <a href="{% url 'collaboration-inbox' %}" class="btn btn--main">Open Collaboration Inbox</a>
+            <a href="{% url 'delete-project' project.id %}" class="btn btn--ghost">Delete Project</a>
+          </div>
+        </section>
+        {% elif request.user.is_authenticated %}
+        <section class="projectDetailPanel">
+          <div class="projectDetailPanel__header">
+            <div>
+              <p class="section-label">Join Workflow</p>
+              <h3>Request to collaborate</h3>
+            </div>
+            {% if project.current_user_request %}
+            <span class="badge{% if project.current_user_request.status == 'accepted' %} badge--success{% elif project.current_user_request.status == 'declined' %} badge--muted{% endif %}">
+              {{ project.current_user_request.get_status_display }}
+            </span>
+            {% endif %}
+          </div>
+
+          {% if project.is_collaborator %}
+          <div class="empty-state empty-state--compact">
+            <h3>You are already on this team</h3>
+            <p>This project is in your collaboration list now.</p>
+          </div>
+          {% elif project.can_request %}
+          <form method="POST" action="{% url 'request-project-collaboration' project.id %}" class="form">
+            {% csrf_token %}
+            <div class="form__group">
+              <label for="{{ request_form.message.id_for_label }}">Your pitch</label>
+              {{ request_form.message }}
+            </div>
+            <button class="btn btn--main" type="submit">
+              {% if project.current_user_request and project.current_user_request.status == 'declined' %}Send Updated Request{% else %}Request Collaboration{% endif %}
+            </button>
+          </form>
+          {% elif project.has_pending_request %}
+          <div class="empty-state empty-state--compact">
+            <h3>Request pending review</h3>
+            <p>The owner can now accept or decline your collaboration request from their inbox.</p>
+          </div>
+          {% else %}
+          <div class="empty-state empty-state--compact">
+            <h3>Requests are closed for now</h3>
+            <p>This project is not currently accepting collaborators.</p>
+          </div>
+          {% endif %}
+        </section>
+        {% else %}
+        <section class="empty-state">
+          <h3>Login to collaborate</h3>
+          <p>Signed-in users can formally request to join this project and leave a contribution note for the owner.</p>
+          <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn--main">Login to continue</a>
+        </section>
+        {% endif %}
+
+        {% if request.user == project.owner %}
+        <section class="projectDetailPanel">
+          <div class="projectDetailPanel__header">
+            <div>
+              <p class="section-label">Request Queue</p>
+              <h3>Review collaboration interest</h3>
+            </div>
+          </div>
+
+          <div class="requestList">
+            {% for item in collaboration_requests %}
+            <article class="requestCard">
+              <div class="requestCard__header">
+                <a href="{% url 'user-profile' item.applicant.id %}" class="roomListRoom__author">
+                  <div class="avatar avatar--small {% if item.applicant.is_open_to_mentor %}active{% endif %}">
+                    <img src="{{ item.applicant.avatar.url }}" alt="{{ item.applicant.display_name }}" />
+                  </div>
+                  <span>{{ item.applicant.display_name }}</span>
+                </a>
+                <span class="badge{% if item.status == 'accepted' %} badge--success{% elif item.status == 'declined' %} badge--muted{% endif %}">
+                  {{ item.get_status_display }}
+                </span>
+              </div>
+              <p>{{ item.message }}</p>
+              <small>{{ item.updated|timesince }} ago</small>
+              {% if item.status == 'pending' %}
+              <div class="requestCard__actions">
+                <form method="POST" action="{% url 'manage-project-request' project.id item.id 'accept' %}" class="inlineForm">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button class="btn btn--main" type="submit">Accept</button>
+                </form>
+                <form method="POST" action="{% url 'manage-project-request' project.id item.id 'decline' %}" class="inlineForm">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                  <button class="btn btn--ghost" type="submit">Decline</button>
+                </form>
+              </div>
+              {% endif %}
+            </article>
+            {% empty %}
+            <div class="empty-state empty-state--compact">
+              <h3>No collaboration requests yet</h3>
+              <p>When people apply to help with the project, their requests will appear here for review.</p>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+      </div>
+
+      <aside class="projectSidebar">
+        <section class="workspacePanel">
+          <div class="participants__top">
+            <h3>Collaborators</h3>
+            <span>{{ project.collaborators_total }}</span>
+          </div>
+          <div class="participants__list scroll">
+            {% for collaborator in collaborators %}
+            <a href="{% url 'user-profile' collaborator.id %}" class="participant">
+              <div class="avatar avatar--medium {% if collaborator.is_open_to_mentor %}active{% endif %}">
+                <img src="{{ collaborator.avatar.url }}" alt="{{ collaborator.display_name }}" />
+              </div>
+              <p>
+                {{ collaborator.display_name }}
+                <span>@{{ collaborator.username }}</span>
+              </p>
+            </a>
+            {% empty %}
+            <div class="empty-state empty-state--compact">
+              <h3>No collaborators yet</h3>
+              <p>Accepted requests will build the visible team here.</p>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="workspacePanel">
+          <div class="participants__top">
+            <h3>Workspace Signals</h3>
+          </div>
+          <div class="workspacePanel__body workspacePanel__body--stacked">
+            <div class="workspaceLink">
+              <strong>Status</strong>
+              <span>{% if project.looking_for_collaborators %}Open to contributors{% else %}Closed to new requests{% endif %}</span>
+            </div>
+            <div class="workspaceLink">
+              <strong>Pending requests</strong>
+              <span>{{ project.pending_request_total }}</span>
+            </div>
+            <div class="workspaceLink">
+              <strong>Owner</strong>
+              <span>@{{ project.owner.username }}</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+{% endblock content %}

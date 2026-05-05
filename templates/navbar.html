@@ -1,0 +1,90 @@
+{% load static %}
+<header class="header header--loggedIn">
+    <div class="container">
+        <a href="{% url 'home' %}" class="header__logo">
+            <span class="header__logoMark">EF</span>
+            <div>
+                <h1>EduFind</h1>
+                <span>Campus builder directory</span>
+            </div>
+        </a>
+
+        <form class="header__search" method="GET" action="{% url 'home' %}">
+            <label>
+                <svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+                    <title>search</title>
+                    <path d="M32 30.586l-10.845-10.845c1.771-2.092 2.845-4.791 2.845-7.741 0-6.617-5.383-12-12-12s-12 5.383-12 12c0 6.617 5.383 12 12 12 2.949 0 5.649-1.074 7.741-2.845l10.845 10.845 1.414-1.414zM12 22c-5.514 0-10-4.486-10-10s4.486-10 10-10c5.514 0 10 4.486 10 10s-4.486 10-10 10z"></path>
+                </svg>
+                <input name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search people, communities, stacks, or domains" />
+            </label>
+        </form>
+
+        <div class="header__cluster">
+            <nav class="header__menu" aria-label="Primary">
+                <div class="header__links">
+                    <a href="{% url 'home' %}" class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">
+                        Feed
+                    </a>
+                    <a href="{% url 'developers' %}" class="{% if request.resolver_match.url_name == 'developers' %}is-active{% endif %}">
+                        Developers
+                    </a>
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'collaboration-inbox' %}" class="header__linkWithCount {% if request.resolver_match.url_name == 'collaboration-inbox' %}is-active{% endif %}">
+                        <span>Collaborate</span>
+                        {% if request.user.pending_collaboration_requests_count %}
+                        <span class="header__count">{{ request.user.pending_collaboration_requests_count }}</span>
+                        {% endif %}
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'topics' %}" class="{% if request.resolver_match.url_name == 'topics' %}is-active{% endif %}">
+                        Domains
+                    </a>
+                    {% if request.user.is_authenticated %}
+                    <a href="{% url 'notifications' %}" class="header__linkWithCount {% if request.resolver_match.url_name == 'notifications' %}is-active{% endif %}">
+                        <span>Alerts</span>
+                        {% if request.user.unread_notifications_count %}
+                        <span class="header__count">{{ request.user.unread_notifications_count }}</span>
+                        {% endif %}
+                    </a>
+                    {% endif %}
+                </div>
+            </nav>
+
+            <div class="header__account">
+                {% if request.user.is_authenticated %}
+                <div class="header__user">
+                    <button class="dropdown-button header__userMenu" type="button" aria-label="Open user menu">
+                        <div class="avatar avatar--medium active">
+                            <img src="{{request.user.avatar.url}}" alt="{{ request.user.display_name }}" />
+                        </div>
+                    </button>
+                </div>
+                {% else %}
+                <div class="header__auth">
+                    <div class="header__guest">
+                        <span class="header__guestAvatar">G</span>
+                        <div>
+                            <strong>Guest</strong>
+                            <span>Personalize your campus feed</span>
+                        </div>
+                    </div>
+                    <div class="header__authButtons">
+                        <a href="{% url 'login' %}" class="btn btn--ghost">Login</a>
+                        <a href="{% url 'register' %}" class="btn btn--main">Join EduFind</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</header>
+
+{% if request.user.is_authenticated %}
+<div class="dropdown-menu">
+    <a href="{% url 'ai-roadmap' %}" class="dropdown-link">AI Roadmap</a>
+    <a href="{% url 'user-profile' request.user.id %}" class="dropdown-link">My Profile</a>
+    <a href="{% url 'update-user' %}" class="dropdown-link">Edit Profile</a>
+    <a href="{% url 'create-project' %}" class="dropdown-link">Add Project</a>
+    <a href="{% url 'logout' %}" class="dropdown-link">Logout</a>
+</div>
+{% endif %}

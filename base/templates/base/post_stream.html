@@ -1,0 +1,82 @@
+{% for post in posts %}
+<article id="post-{{ post.id }}" class="postCard">
+    <div class="postCard__header">
+        <a href="{% url 'user-profile' post.author.id %}" class="roomListRoom__author">
+            <div class="avatar avatar--small {% if post.author.is_open_to_mentor %}active{% endif %}">
+                <img src="{{ post.author.avatar.url }}" alt="{{ post.author.display_name }}" />
+            </div>
+            <div>
+                <strong>{{ post.author.display_name }}</strong>
+                <p>@{{ post.author.username }}</p>
+            </div>
+        </a>
+
+        <div class="postCard__meta">
+            {% if post.is_opportunity %}
+            <span class="badge">Opportunity</span>
+            {% endif %}
+            {% if post.topic %}
+            <span class="tag">{{ post.topic.name }}</span>
+            {% endif %}
+            <span>{{ post.created|timesince }} ago</span>
+        </div>
+    </div>
+
+    <div class="postCard__body">
+        <p>{{ post.body|linebreaksbr }}</p>
+        {% if post.link %}
+        <a href="{{ post.link }}" target="_blank" rel="noopener noreferrer" class="postCard__link">{{ post.link }}</a>
+        {% endif %}
+    </div>
+
+    {% if post.tag_list %}
+    <div class="tag-list">
+        {% for tag in post.tag_list %}
+        <span class="tag tag--muted">{{ tag }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="postCard__actions">
+        {% if request.user.is_authenticated %}
+        <form action="{% url 'like-post' post.id %}" method="POST">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.id }}" />
+            <button class="postAction {% if post.is_liked %}is-active{% endif %}" type="submit">
+                {% if post.is_liked %}Unlike{% else %}Like{% endif %} ({{ post.likes_total }})
+            </button>
+        </form>
+        {% else %}
+        <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="postAction">Like ({{ post.likes_total }})</a>
+        {% endif %}
+
+        <a href="#comment-form-{{ post.id }}" class="postAction">Comment ({{ post.comments_total }})</a>
+    </div>
+
+    <div class="postComments">
+        {% for comment in post.preview_comments %}
+        <article class="postComment">
+            <a href="{% url 'user-profile' comment.user.id %}">{{ comment.user.display_name }}</a>
+            <p>{{ comment.body }}</p>
+            <span>{{ comment.created|timesince }} ago</span>
+        </article>
+        {% empty %}
+        <p class="postComments__empty">No comments yet. Be the first to respond.</p>
+        {% endfor %}
+    </div>
+
+    {% if request.user.is_authenticated %}
+    <form id="comment-form-{{ post.id }}" action="{% url 'comment-post' post.id %}" method="POST" class="postCommentForm">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}#post-{{ post.id }}" />
+        <textarea name="body" rows="2" placeholder="Add a useful reply, suggestion, or intro..."></textarea>
+        <button class="btn btn--ghost" type="submit">Reply</button>
+    </form>
+    {% endif %}
+</article>
+{% empty %}
+<div class="empty-state">
+    <h3>{{ empty_title|default:'No posts yet' }}</h3>
+    <p>{{ empty_text|default:'This feed will become much more useful once people start sharing updates and opportunities.' }}</p>
+</div>
+{% endfor %}

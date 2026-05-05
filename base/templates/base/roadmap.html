@@ -1,0 +1,291 @@
+{% extends 'main.html' %}
+
+{% block title %}AI Roadmap | EduFind{% endblock %}
+
+{% block content %}
+<main class="layout layout--stacked">
+  <div class="container container--wide">
+    <section class="pageHero roadmapHero">
+      <div>
+        <p class="section-label">AI roadmap copilot</p>
+        <h1>Turn a vague career goal into a roadmap and real campus connections.</h1>
+        <p>
+          Tell EduFind what you want to learn, switch into, or become better at. The assistant uses your chosen profile,
+          activity, and network context to suggest phases, starter projects, and real builders on this platform to follow.
+        </p>
+      </div>
+
+      <div class="pageHero__stats">
+        <article class="statCard statCard--inline">
+          <strong>{{ roadmap_history|length }}</strong>
+          <span>Saved roadmaps</span>
+        </article>
+        <article class="statCard statCard--inline">
+          <strong>{% if ai_provider_ready %}{{ ai_provider_label }}{% else %}Draft{% endif %}</strong>
+          <span>{% if ai_provider_ready %}{{ ai_provider_model }} ready{% else %}Local fallback mode{% endif %}</span>
+        </article>
+      </div>
+    </section>
+
+    <div class="roadmapShell">
+      <section class="projectDetailPanel roadmapFormPanel">
+        <div class="roadmapPanel__header">
+          <div>
+            <p class="section-label">Generate</p>
+            <h2>Personalized roadmap</h2>
+          </div>
+          <span class="badge {% if ai_provider_ready %}badge--success{% endif %}">
+            {% if ai_provider_ready %}{{ ai_provider_label }} configured{% else %}AI provider not ready{% endif %}
+          </span>
+        </div>
+
+        <p class="roadmapPanel__copy">
+          This feature only uses the EduFind context you explicitly allow below. It does not silently watch browsing outside the app.
+        </p>
+
+        <form method="POST" class="roadmapForm">
+          {% csrf_token %}
+
+          <div class="form__group">
+            <label for="{{ roadmap_form.goal.id_for_label }}">What are you trying to do?</label>
+            {{ roadmap_form.goal }}
+            {% if roadmap_form.goal.help_text %}
+            <p class="form__hint">{{ roadmap_form.goal.help_text }}</p>
+            {% endif %}
+            {% for error in roadmap_form.goal.errors %}
+            <p class="form__hint form__hint--error">{{ error }}</p>
+            {% endfor %}
+          </div>
+
+          <div class="roadmapForm__grid">
+            <div class="form__group">
+              <label for="{{ roadmap_form.target_role.id_for_label }}">Target direction</label>
+              {{ roadmap_form.target_role }}
+              {% for error in roadmap_form.target_role.errors %}
+              <p class="form__hint form__hint--error">{{ error }}</p>
+              {% endfor %}
+            </div>
+
+            <div class="form__group">
+              <label for="{{ roadmap_form.experience_level.id_for_label }}">Current level</label>
+              {{ roadmap_form.experience_level }}
+              {% for error in roadmap_form.experience_level.errors %}
+              <p class="form__hint form__hint--error">{{ error }}</p>
+              {% endfor %}
+            </div>
+
+            <div class="form__group">
+              <label for="{{ roadmap_form.weekly_hours.id_for_label }}">Hours per week</label>
+              {{ roadmap_form.weekly_hours }}
+              {% for error in roadmap_form.weekly_hours.errors %}
+              <p class="form__hint form__hint--error">{{ error }}</p>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="roadmapConsent">
+            <label class="checkboxLabel roadmapConsent__item" for="{{ roadmap_form.include_profile_context.id_for_label }}">
+              {{ roadmap_form.include_profile_context }}
+              <span>{{ roadmap_form.include_profile_context.label }}</span>
+            </label>
+            <label class="checkboxLabel roadmapConsent__item" for="{{ roadmap_form.include_activity_context.id_for_label }}">
+              {{ roadmap_form.include_activity_context }}
+              <span>{{ roadmap_form.include_activity_context.label }}</span>
+            </label>
+            <label class="checkboxLabel roadmapConsent__item" for="{{ roadmap_form.include_network_context.id_for_label }}">
+              {{ roadmap_form.include_network_context }}
+              <span>{{ roadmap_form.include_network_context.label }}</span>
+            </label>
+          </div>
+
+          <div class="roadmapForm__actions">
+            <button class="btn btn--main" type="submit">Generate roadmap</button>
+            <p class="roadmapForm__note">
+              {% if ai_provider_ready %}
+              {{ ai_provider_label }} will generate structured JSON and EduFind will map it to real people on this platform.
+              {% else %}
+              A local draft will be generated until an AI provider is configured.
+              {% endif %}
+            </p>
+          </div>
+        </form>
+      </section>
+
+      <section class="workspacePanel roadmapResultPanel">
+        {% if selected_session %}
+        <div class="roadmapPanel__header">
+          <div>
+            <p class="section-label">Latest result</p>
+            <h2>{{ selected_session.roadmap.headline }}</h2>
+          </div>
+          {% if provider_status %}
+          <span class="badge">{{ provider_status }}</span>
+          {% endif %}
+        </div>
+
+        <p class="roadmapResult__summary">{{ selected_session.roadmap.roadmap_summary }}</p>
+
+        {% if selected_session.error_message %}
+        <p class="form__hint">{{ selected_session.error_message }}</p>
+        {% endif %}
+
+        <div class="roadmapContext">
+          <article class="roadmapContext__card">
+            <strong>Goal</strong>
+            <span>{{ selected_session.goal }}</span>
+          </article>
+          <article class="roadmapContext__card">
+            <strong>Direction</strong>
+            <span>{{ selected_session.target_role|default:"General growth" }}</span>
+          </article>
+          <article class="roadmapContext__card">
+            <strong>Time</strong>
+            <span>{{ selected_session.weekly_hours }} hrs/week</span>
+          </article>
+          <article class="roadmapContext__card">
+            <strong>Context used</strong>
+            <span class="contextPills">
+              {% if selected_session.include_profile_context %}<em>Profile</em>{% endif %}
+              {% if selected_session.include_activity_context %}<em>Activity</em>{% endif %}
+              {% if selected_session.include_network_context %}<em>Network</em>{% endif %}
+            </span>
+          </article>
+        </div>
+
+        <div class="tag-list">
+          {% for keyword in selected_session.roadmap.skill_keywords %}
+          <span class="tag">{{ keyword }}</span>
+          {% empty %}
+          <span class="tag tag--muted">No keywords extracted</span>
+          {% endfor %}
+        </div>
+
+        <div class="roadmapSteps">
+          {% for step in selected_session.roadmap.roadmap_steps %}
+          <article class="roadmapStepCard">
+            <p class="section-label">{{ step.phase }}</p>
+            <h3>{{ step.title }}</h3>
+            <p>{{ step.focus }}</p>
+            <p class="roadmapStepCard__deliverable">Deliverable: {{ step.deliverable }}</p>
+            <ul class="roadmapChecklist">
+              {% for action in step.actions %}
+              <li>{{ action }}</li>
+              {% endfor %}
+            </ul>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="roadmapTwinGrid">
+          <article class="profilePanel">
+            <h3>Starter projects</h3>
+            <div class="roadmapMiniList">
+              {% for project in selected_session.roadmap.starter_projects %}
+              <div class="roadmapMiniList__item">
+                <strong>{{ project.title }}</strong>
+                <p>{{ project.description }}</p>
+                <span>{{ project.stack_hint }}</span>
+              </div>
+              {% empty %}
+              <p>No starter projects suggested yet.</p>
+              {% endfor %}
+            </div>
+          </article>
+
+          <article class="profilePanel">
+            <h3>What to look for in people</h3>
+            <div class="roadmapMiniList">
+              {% for signal in selected_session.roadmap.mentor_signals %}
+              <div class="roadmapMiniList__item">
+                <strong>{{ signal }}</strong>
+              </div>
+              {% empty %}
+              <p>No mentor signals suggested yet.</p>
+              {% endfor %}
+            </div>
+          </article>
+        </div>
+
+        <div class="roomList__header section-spacer">
+          <div>
+            <h2>People to follow or contact</h2>
+            <p>Matched against real EduFind profiles using the roadmap skill keywords.</p>
+          </div>
+        </div>
+
+        <div class="directoryGrid directoryGrid--compact">
+          {% for developer in recommended_people %}
+          <article class="directoryCard">
+            <div class="directoryCard__header">
+              <a href="{% url 'user-profile' developer.id %}" class="roomListRoom__author">
+                <div class="avatar avatar--medium {% if developer.is_open_to_mentor %}active{% endif %}">
+                  <img src="{{ developer.avatar.url }}" alt="{{ developer.display_name }}" />
+                </div>
+                <div>
+                  <h3>{{ developer.display_name }}</h3>
+                  <p>@{{ developer.username }}</p>
+                </div>
+              </a>
+              {% if developer.is_open_to_mentor %}
+              <span class="badge badge--success">Mentor</span>
+              {% endif %}
+            </div>
+
+            <p class="directoryCard__headline">{{ developer.headline|default:"Campus developer building useful things." }}</p>
+            <div class="tag-list">
+              {% for reason in developer.recommendation_reasons %}
+              <span class="tag">{{ reason }}</span>
+              {% endfor %}
+            </div>
+
+            <div class="directoryCard__footer">
+              <a href="{% url 'user-profile' developer.id %}" class="directoryCard__link">Open profile</a>
+              {% if request.user != developer %}
+              <form action="{% url 'toggle-follow' developer.id %}" method="POST" class="inlineForm">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                <button class="btn {% if developer.is_followed %}btn--ghost{% else %}btn--main{% endif %}" type="submit">
+                  {% if developer.is_followed %}Following{% else %}Follow{% endif %}
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </article>
+          {% empty %}
+          <div class="empty-state">
+            <h3>No matching people yet</h3>
+            <p>As more student profiles are completed, roadmap suggestions will point to stronger on-campus matches.</p>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <h3>No roadmap generated yet</h3>
+          <p>Start with a clear learning goal like "I want to start Python for backend" and EduFind will generate a roadmap plus relevant builders to follow.</p>
+        </div>
+        {% endif %}
+      </section>
+    </div>
+
+    {% if roadmap_history %}
+    <section class="projectDetailPanel roadmapHistoryPanel">
+      <div class="roomList__header">
+        <div>
+          <h2>Roadmap history</h2>
+          <p>Re-open earlier roadmap sessions without losing the latest one.</p>
+        </div>
+      </div>
+
+      <div class="roadmapHistoryList">
+        {% for session in roadmap_history %}
+        <a href="{% url 'ai-roadmap' %}?session={{ session.id }}" class="workspaceLink {% if selected_session and selected_session.id == session.id %}workspaceLink--active{% endif %}">
+          <strong>{{ session.goal|truncatechars:76 }}</strong>
+          <span>{{ session.created|timesince }} ago</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</main>
+{% endblock content %}

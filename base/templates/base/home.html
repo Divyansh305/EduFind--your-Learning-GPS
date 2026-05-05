@@ -1,0 +1,522 @@
+{% extends 'main.html' %}
+
+{% block title %}Home | EduFind{% endblock %}
+
+{% block content %}
+<main class="home-page layout layout--3">
+  <div class="container">
+
+    {% include 'base/topics_component.html' %}
+
+    <div class="roomList">
+      {% if domain_mode %}
+      <section class="domainResults" id="communities">
+        <div class="domainResults__header">
+          <div>
+            <p class="section-label">Domain workspace</p>
+            <h1>{{ selected_domain }}</h1>
+            <p>{{ room_count }} communities and {{ room_messages|length }} recent chats matched this domain.</p>
+          </div>
+          <a href="{% url 'home' %}" class="btn btn--ghost">Clear domain</a>
+        </div>
+
+        <div class="domainResults__grid">
+          <section>
+            <div class="roomList__header">
+              <div>
+                <h2>Communities</h2>
+                <p>Open a community to see its channels, resources, and full chat thread.</p>
+              </div>
+              <a class="btn btn--main" href="{% url 'create-room' %}">Create Community</a>
+            </div>
+
+            {% include 'base/feed_component.html' %}
+          </section>
+
+          <section class="domainChatPanel">
+            <div class="roomList__header">
+              <div>
+                <h2>Recent Chats</h2>
+                <p>Latest messages from this domain's communities.</p>
+              </div>
+            </div>
+
+            <div class="domainChatList">
+              {% for message in room_messages %}
+              <article class="activities__box">
+                <div class="activities__boxHeader roomListRoom__header">
+                  <a href="{% url 'user-profile' message.user.id %}" class="roomListRoom__author">
+                    <div class="avatar avatar--small">
+                      <img src="{{ message.user.avatar.url }}" alt="{{ message.user.display_name }}" />
+                    </div>
+                    <p>
+                      {{ message.user.display_name }}
+                      <span>{{ message.created|timesince }} ago</span>
+                    </p>
+                  </a>
+                </div>
+                <div class="activities__boxContent">
+                  <p>Posted in <a href="{% url 'room' message.room.id %}">{{ message.room }}</a></p>
+                  <div class="activities__boxRoomContent">{{ message.body|truncatechars:180 }}</div>
+                </div>
+              </article>
+              {% empty %}
+              <div class="empty-state">
+                <h3>No chats yet</h3>
+                <p>Open one of the communities and start the first useful thread for this domain.</p>
+              </div>
+              {% endfor %}
+            </div>
+          </section>
+        </div>
+      </section>
+      {% elif search_mode %}
+      <section class="searchResults" id="search-results">
+        <div class="domainResults__header searchResults__header">
+          <div>
+            <p class="section-label">Campus search</p>
+            <h1>{{ current_query }}</h1>
+            <p>
+              Found {{ search_result_counts.communities }} communities, {{ search_result_counts.posts }} feed posts,
+              {{ search_result_counts.developers }} developers, and {{ search_result_counts.projects }} projects.
+            </p>
+          </div>
+          <a href="{% url 'home' %}" class="btn btn--ghost">Clear search</a>
+        </div>
+
+        <div class="searchResults__quickLinks" aria-label="Search result sections">
+          <a href="#search-posts">Feed posts <span>{{ search_result_counts.posts }}</span></a>
+          <a href="#search-communities">Communities <span>{{ search_result_counts.communities }}</span></a>
+          <a href="#search-people">People <span>{{ search_result_counts.developers }}</span></a>
+          <a href="#search-projects">Projects <span>{{ search_result_counts.projects }}</span></a>
+        </div>
+
+        <section id="search-posts" class="searchResults__section">
+          <div class="roomList__header">
+            <div>
+              <h2>Matching Feed Posts</h2>
+              <p>Updates, asks, and opportunities that mention your search.</p>
+            </div>
+          </div>
+          {% include 'base/post_stream.html' with posts=feed_posts empty_title='No matching posts' empty_text='Try a broader stack, domain, project idea, or developer name.' %}
+        </section>
+
+        <section id="search-communities" class="searchResults__section">
+          <div class="roomList__header">
+            <div>
+              <h2>Matching Communities</h2>
+              <p>Open a community to see channels, resources, and the full discussion.</p>
+            </div>
+            <a class="btn btn--main" href="{% url 'create-room' %}">Create Community</a>
+          </div>
+          {% include 'base/feed_component.html' %}
+        </section>
+
+        <section id="search-people" class="searchResults__section">
+          <div class="roomList__header">
+            <div>
+              <h2>Matching Developers</h2>
+              <p>People whose name, campus, branch, bio, or skills match.</p>
+            </div>
+            <a class="btn btn--ghost" href="{% url 'developers' %}?q={{ current_query|urlencode }}">Open Directory</a>
+          </div>
+
+          <div class="directoryGrid directoryGrid--compact">
+            {% for developer in developers %}
+            <article class="directoryCard">
+              <div class="directoryCard__header">
+                <a href="{% url 'user-profile' developer.id %}" class="roomListRoom__author">
+                  <div class="avatar avatar--medium {% if developer.is_open_to_mentor %}active{% endif %}">
+                    <img src="{{developer.avatar.url}}" alt="{{ developer.display_name }}" />
+                  </div>
+                  <div>
+                    <h3>{{ developer.display_name }}</h3>
+                    <p>@{{ developer.username }}</p>
+                  </div>
+                </a>
+                {% if developer.is_open_to_mentor %}
+                <span class="badge badge--success">Mentor</span>
+                {% endif %}
+              </div>
+              <p class="directoryCard__headline">{{ developer.headline|default:"Campus developer building interesting things." }}</p>
+              <div class="tag-list">
+                {% for skill in developer.skills_list|slice:":4" %}
+                <span class="tag">{{ skill }}</span>
+                {% empty %}
+                <span class="tag tag--muted">No skills added yet</span>
+                {% endfor %}
+              </div>
+              <div class="directoryCard__footer">
+                <a href="{% url 'user-profile' developer.id %}" class="directoryCard__link">Open profile</a>
+              </div>
+            </article>
+            {% empty %}
+            <div class="empty-state">
+              <h3>No matching developers</h3>
+              <p>Try searching by stack, branch, username, or campus.</p>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section id="search-projects" class="searchResults__section">
+          <div class="roomList__header">
+            <div>
+              <h2>Matching Projects</h2>
+              <p>Project titles, stacks, owners, and collaboration needs that match.</p>
+            </div>
+          </div>
+
+          <div class="projectGrid">
+            {% for project in featured_projects %}
+            <article class="projectCard">
+              <div class="projectCard__header">
+                <div>
+                  <p class="section-label">{{ project.topic.name|default:"Student project" }}</p>
+                  <h3>{{ project.title }}</h3>
+                </div>
+                {% if project.looking_for_collaborators %}
+                <span class="badge">Open to collaborators</span>
+                {% endif %}
+              </div>
+              <p class="projectCard__summary">{{ project.summary }}</p>
+              <div class="tag-list">
+                {% for item in project.stack_list %}
+                <span class="tag">{{ item }}</span>
+                {% empty %}
+                <span class="tag tag--muted">Stack not added yet</span>
+                {% endfor %}
+              </div>
+              <div class="projectCard__footer">
+                <div class="projectCard__owner">
+                  <span class="communityCard__ghost">{{ project.collaborators_total }} collaborators</span>
+                </div>
+                <div class="projectCard__links">
+                  <a href="{% url 'project-detail' project.id %}">View workspace</a>
+                </div>
+              </div>
+            </article>
+            {% empty %}
+            <div class="empty-state">
+              <h3>No matching projects</h3>
+              <p>Try a broader project idea, stack, or domain.</p>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+      </section>
+      {% else %}
+      <section class="landingHero">
+        <div class="landingHero__inner">
+          <p class="landingHero__eyebrow">Campus developer network</p>
+          <h1>Where campus builders <span>grow together</span></h1>
+          <p class="landingHero__copy">
+            Stay up to date with stacks, project updates, community discussions, and collaboration opportunities shaping development on your campus.
+          </p>
+
+          <div class="landingHero__actions">
+            <a href="{% url 'developers' %}" class="btn btn--main">Get today's campus dev feed</a>
+            {% if request.user.is_authenticated %}
+            <a href="{% url 'ai-roadmap' %}" class="btn btn--ghost">Open AI roadmap</a>
+            {% else %}
+            <a href="{% url 'register' %}" class="btn btn--ghost">Join EduFind</a>
+            {% endif %}
+          </div>
+
+          {% if searching %}
+          <p class="landingHero__searchNote">Showing results for "{{ current_query }}" across the campus feed, communities, projects, and people.</p>
+          {% else %}
+          <p class="landingHero__searchNote">Search by stack, domain, project idea, or developer name to discover what is already active on campus.</p>
+          {% endif %}
+        </div>
+
+        <div class="landingHero__stage">
+          <div class="landingHero__play" aria-hidden="true"></div>
+          <div class="landingMockup">
+            <aside class="landingMockup__sidebar">
+              <strong>EduFind</strong>
+              <span>My feed</span>
+              <span>Communities</span>
+              <span>Projects</span>
+              <span>Bookmarks</span>
+            </aside>
+
+            <div class="landingMockup__body">
+              <div class="landingMockup__topbar">
+                <span>Search campus dev posts</span>
+                <span>{{ feed_posts|length }} live cards</span>
+              </div>
+
+              <div class="landingMockup__grid">
+                {% for post in feed_posts|slice:":6" %}
+                <article class="landingTile">
+                  <div class="landingTile__meta">
+                    <span>{{ post.topic.name|default:"Campus feed" }}</span>
+                    <span>{{ post.author.display_name }}</span>
+                  </div>
+                  <h3>{{ post.body|truncatechars:74 }}</h3>
+                  <div class="landingTile__footer">
+                    <span>{{ post.likes_total }} likes</span>
+                    <span>{{ post.comments_total }} replies</span>
+                  </div>
+                </article>
+                {% empty %}
+                {% for project in featured_projects|slice:":6" %}
+                <article class="landingTile">
+                  <div class="landingTile__meta">
+                    <span>{{ project.topic.name|default:"Project" }}</span>
+                    <span>{{ project.owner.display_name }}</span>
+                  </div>
+                  <h3>{{ project.title }}</h3>
+                  <div class="landingTile__footer">
+                    <span>{{ project.collaborators_total }} collaborators</span>
+                    <span>{% if project.looking_for_collaborators %}Open{% else %}Closed{% endif %}</span>
+                  </div>
+                </article>
+                {% endfor %}
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      {% endif %}
+
+      {% if not domain_mode and not search_mode %}
+      <section class="landingProof">
+        <div class="landingProof__copy">
+          <h2>The campus platform for developer discovery, collaboration, and momentum.</h2>
+          <p>
+            Discover who is building what, join active communities, follow useful updates, and turn student projects into visible work that future batches can continue instead of rebuilding from scratch.
+          </p>
+          {% if trending_tags %}
+          <div class="landingProof__chips">
+            {% for tag in trending_tags|slice:":4" %}
+            <span class="heroSignal">
+              <strong>{{ tag.name }}</strong>
+              <em>{{ tag.count }} mentions</em>
+            </span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="landingProof__stats">
+          {% for stat in site_stats %}
+          <article class="statCard statCard--inline">
+            <strong>{{ stat.value }}</strong>
+            <span>{{ stat.label }}</span>
+          </article>
+          {% endfor %}
+          {% if opportunity_posts %}
+          <div class="landingProof__opportunities">
+            <p class="section-label">Opportunity Pulse</p>
+            {% for post in opportunity_posts|slice:":2" %}
+            <a href="{% url 'user-profile' post.author.id %}#post-{{ post.id }}" class="heroPulse">
+              <strong>{{ post.author.display_name }}</strong>
+              <span>{{ post.body|truncatechars:88 }}</span>
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if not domain_mode and not search_mode %}
+      <div class="roomList__header">
+        <div>
+          <h2>Campus Feed</h2>
+          <p>Post opportunities, project progress, asks for collaborators, and quick campus updates.</p>
+        </div>
+      </div>
+
+      {% if request.user.is_authenticated %}
+      <section class="feedComposerCard">
+        <form action="{% url 'create-post' %}" method="POST" class="feedComposer">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+
+          <div class="feedComposer__main">
+            <label for="{{ post_form.body.id_for_label }}">Share an update</label>
+            {{ post_form.body }}
+          </div>
+
+          <div class="feedComposer__meta">
+            <div class="form__group">
+              <label for="{{ post_form.topic.id_for_label }}">Domain</label>
+              {{ post_form.topic }}
+            </div>
+            <div class="form__group">
+              <label for="{{ post_form.link.id_for_label }}">Reference link</label>
+              {{ post_form.link }}
+            </div>
+            <div class="feedComposer__options">
+              <label class="checkboxLabel" for="{{ post_form.is_opportunity.id_for_label }}">
+                {{ post_form.is_opportunity }}
+                Opportunity post
+              </label>
+              <button class="btn btn--main" type="submit">Publish</button>
+            </div>
+          </div>
+        </form>
+      </section>
+      {% else %}
+      <section class="empty-state">
+        <h3>Sign in to post on the campus feed</h3>
+        <p>Students can use this feed to share opportunities, recruit teammates, and leave useful updates for the next batch.</p>
+        <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}" class="btn btn--main">Login to post</a>
+      </section>
+      {% endif %}
+
+      {% include 'base/post_stream.html' with posts=feed_posts empty_title='No feed posts yet' empty_text='The first few updates here can become hackathon calls, internship leads, and collaboration requests.' %}
+      {% endif %}
+
+      {% if not domain_mode and not search_mode %}
+      <div class="roomList__header">
+        <div>
+          <h2>Developer Communities</h2>
+          <p>{{ room_count }} searchable spaces for campus builders</p>
+        </div>
+
+        <a class="btn btn--main" href="{% url 'create-room' %}">
+          <svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+            <title>add</title>
+            <path d="M16.943 0.943h-1.885v14.115h-14.115v1.885h14.115v14.115h1.885v-14.115h14.115v-1.885h-14.115v-14.115z"></path>
+          </svg>
+          Create Community
+        </a>
+      </div>
+
+      {% include 'base/feed_component.html' %}
+      {% endif %}
+
+      {% if not domain_mode and not search_mode %}
+      <div class="roomList__header section-spacer">
+        <div>
+          <h2>Developer Spotlight</h2>
+          <p>Visible builders help freshers find the right seniors, clubs, and collaborators faster.</p>
+        </div>
+      </div>
+
+      <div class="directoryGrid directoryGrid--compact">
+        {% for developer in developers %}
+        <article class="directoryCard">
+          <div class="directoryCard__header">
+            <a href="{% url 'user-profile' developer.id %}" class="roomListRoom__author">
+              <div class="avatar avatar--medium {% if developer.is_open_to_mentor %}active{% endif %}">
+                <img src="{{developer.avatar.url}}" alt="{{ developer.display_name }}" />
+              </div>
+              <div>
+                <h3>{{ developer.display_name }}</h3>
+                <p>@{{ developer.username }}</p>
+              </div>
+            </a>
+            {% if developer.is_open_to_mentor %}
+            <span class="badge badge--success">Mentor</span>
+            {% endif %}
+          </div>
+
+          <p class="directoryCard__headline">{{ developer.headline|default:"Campus developer building interesting things." }}</p>
+          <p class="directoryCard__meta">
+            {{ developer.branch|default:"Developer" }}{% if developer.year %} - {{ developer.year }}{% endif %}{% if developer.campus %} - {{ developer.campus }}{% endif %}
+          </p>
+
+          <div class="tag-list">
+            {% for skill in developer.skills_list|slice:":4" %}
+            <span class="tag">{{ skill }}</span>
+            {% empty %}
+            <span class="tag tag--muted">Add skills to improve discovery</span>
+            {% endfor %}
+          </div>
+
+          <div class="directoryCard__stats">
+            <span>{{ developer.project_count }} projects</span>
+            <span>{{ developer.hosted_room_count }} communities</span>
+          </div>
+        </article>
+        {% empty %}
+        <div class="empty-state">
+          <h3>No developer profiles matched yet</h3>
+          <p>The first few complete profiles will make this directory much more useful for new students.</p>
+          <a href="{% if request.user.is_authenticated %}{% url 'update-user' %}{% else %}{% url 'register' %}{% endif %}" class="btn btn--main">
+            {% if request.user.is_authenticated %}Complete Your Profile{% else %}Create the First Profile{% endif %}
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if not domain_mode and not search_mode %}
+      <div class="roomList__header section-spacer">
+        <div>
+          <h2>Featured Projects</h2>
+          <p>Keep useful campus work visible so later batches can learn from it, build on it, or join it.</p>
+        </div>
+      </div>
+
+      <div class="projectGrid">
+        {% for project in featured_projects %}
+        <article class="projectCard">
+          <div class="projectCard__header">
+            <div>
+              <p class="section-label">{{ project.topic.name|default:"Student project" }}</p>
+              <h3>{{ project.title }}</h3>
+            </div>
+            {% if project.looking_for_collaborators %}
+            <span class="badge">Open to collaborators</span>
+            {% endif %}
+          </div>
+
+          <p class="projectCard__summary">{{ project.summary }}</p>
+
+          {% if project.collaboration_needs %}
+          <p class="projectCard__support">Needs: {{ project.collaboration_needs }}</p>
+          {% endif %}
+
+          <div class="tag-list">
+            {% for item in project.stack_list %}
+            <span class="tag">{{ item }}</span>
+            {% empty %}
+            <span class="tag tag--muted">Stack not added yet</span>
+            {% endfor %}
+          </div>
+
+          <div class="projectCard__footer">
+            <div class="projectCard__owner">
+              <a href="{% url 'user-profile' project.owner.id %}" class="roomListRoom__author">
+                <div class="avatar avatar--small">
+                  <img src="{{project.owner.avatar.url}}" alt="{{ project.owner.display_name }}" />
+                </div>
+                <span>{{ project.owner.display_name }}</span>
+              </a>
+              <span class="communityCard__ghost">{{ project.collaborators_total }} collaborators</span>
+            </div>
+
+            <div class="projectCard__links">
+              <a href="{% url 'project-detail' project.id %}">View workspace</a>
+              {% if project.github_url %}
+              <a href="{{ project.github_url }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+              {% endif %}
+              {% if project.demo_url %}
+              <a href="{{ project.demo_url }}" target="_blank" rel="noopener noreferrer">Live Demo</a>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+        {% empty %}
+        <div class="empty-state">
+          <h3>No showcased projects yet</h3>
+          <p>Once students add their work here, freshers can see what already exists instead of rebuilding blindly.</p>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    {% include 'base/activity_component.html' %}
+  </div>
+</main>
+
+{% endblock %}
+

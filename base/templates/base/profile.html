@@ -1,0 +1,184 @@
+{% extends 'main.html' %}
+
+{% block title %}{{ user.display_name }} | EduFind{% endblock %}
+
+{% block content %}
+<main class="profile-page layout layout--3">
+  <div class="container">
+    {% include 'base/topics_component.html' %}
+
+    <div class="roomList">
+      <section class="profileCard">
+        <div class="profileCard__hero">
+          <div class="profileCard__identity">
+            <div class="avatar avatar--large {% if user.is_open_to_mentor %}active{% endif %}">
+              <img src="{{user.avatar.url}}" alt="{{ user.display_name }}" />
+            </div>
+
+            <div>
+              <p class="section-label">Developer profile</p>
+              <h1>{{ user.display_name }}</h1>
+              <p class="profileCard__handle">@{{ user.username }}</p>
+              <p class="profileCard__headline">{{ user.headline|default:"Campus developer building useful things." }}</p>
+              <p class="profileCard__meta">
+                {{ user.branch|default:"Developer" }}{% if user.year %} - {{ user.year }}{% endif %}{% if user.campus %} - {{ user.campus }}{% endif %}
+              </p>
+            </div>
+          </div>
+
+          <div class="profileCard__actions">
+            {% if user.is_open_to_mentor %}
+            <span class="badge badge--success">Open to mentoring juniors</span>
+            {% endif %}
+
+            {% if can_follow %}
+            <form action="{% url 'toggle-follow' user.id %}" method="POST" class="inlineForm">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+              <button class="btn {% if is_following %}btn--ghost{% else %}btn--main{% endif %}" type="submit">
+                {% if is_following %}Following{% else %}Follow Developer{% endif %}
+              </button>
+            </form>
+            {% endif %}
+
+            {% if request.user == user %}
+            <div class="profileCard__buttons">
+              <a href="{% url 'ai-roadmap' %}" class="btn btn--ghost">AI Roadmap</a>
+              <a href="{% url 'update-user' %}" class="btn btn--ghost">Edit Profile</a>
+              <a href="{% url 'collaboration-inbox' %}" class="btn btn--ghost">Collab Inbox{% if request.user.pending_collaboration_requests_count %} ({{ request.user.pending_collaboration_requests_count }}){% endif %}</a>
+              <a href="{% url 'create-project' %}" class="btn btn--main">Add Project</a>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="profileCard__stats">
+          {% for stat in profile_stats %}
+          <article class="statCard statCard--inline">
+            <strong>{{ stat.value }}</strong>
+            <span>{{ stat.label }}</span>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="profileCard__details">
+          <article class="profilePanel">
+            <h3>About</h3>
+            <p>{{ user.bio|default:"This developer has not added a bio yet." }}</p>
+          </article>
+
+          <article class="profilePanel">
+            <h3>Skills</h3>
+            <div class="tag-list">
+              {% for skill in user.skills_list %}
+              <span class="tag">{{ skill }}</span>
+              {% empty %}
+              <span class="tag tag--muted">No skills added yet</span>
+              {% endfor %}
+            </div>
+          </article>
+
+          <article class="profilePanel">
+            <h3>Links</h3>
+            <div class="profileLinks">
+              {% if user.github %}
+              <a href="{{ user.github }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+              {% endif %}
+              {% if user.linkedin %}
+              <a href="{{ user.linkedin }}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+              {% endif %}
+              {% if not user.github and not user.linkedin %}
+              <p>No public links added yet.</p>
+              {% endif %}
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="roomList__header">
+        <div>
+          <h2>Recent Feed Posts</h2>
+          <p>Public updates, asks, and opportunities shared by {{ user.display_name }}.</p>
+        </div>
+      </div>
+
+      {% include 'base/post_stream.html' with posts=user_posts empty_title='No posts from this developer yet' empty_text='Once they start posting updates, you will be able to track what they are building and sharing.' %}
+
+      <div class="roomList__header">
+        <div>
+          <h2>Communities Hosted</h2>
+          <p>Spaces where {{ user.display_name }} is helping builders gather, ask, and learn.</p>
+        </div>
+      </div>
+      {% include 'base/feed_component.html' %}
+
+      <div class="roomList__header section-spacer">
+        <div>
+          <h2>Project Archive</h2>
+          <p>The work this developer wants the next batch to be able to find and build on.</p>
+        </div>
+      </div>
+
+      <div class="projectGrid">
+        {% for project in projects %}
+        <article class="projectCard">
+          <div class="projectCard__header">
+            <div>
+              <p class="section-label">{{ project.topic.name|default:"Student project" }}</p>
+              <h3>{{ project.title }}</h3>
+            </div>
+            {% if project.looking_for_collaborators %}
+            <span class="badge">Open to collaborators</span>
+            {% endif %}
+          </div>
+
+          <p class="projectCard__summary">{{ project.summary }}</p>
+
+          {% if project.collaboration_needs %}
+          <p class="projectCard__support">Needs: {{ project.collaboration_needs }}</p>
+          {% endif %}
+
+          <div class="tag-list">
+            {% for item in project.stack_list %}
+            <span class="tag">{{ item }}</span>
+            {% empty %}
+            <span class="tag tag--muted">Stack not added yet</span>
+            {% endfor %}
+          </div>
+
+          <div class="projectCard__footer">
+            <div class="projectCard__owner">
+              <span class="communityCard__ghost">Updated {{ project.updated|timesince }} ago</span>
+              <span class="communityCard__ghost">{{ project.collaborators_total }} collaborators</span>
+              {% if request.user == user and project.pending_request_total %}
+              <span class="badge">{{ project.pending_request_total }} pending requests</span>
+              {% endif %}
+            </div>
+            <div class="projectCard__links">
+              <a href="{% url 'project-detail' project.id %}">View workspace</a>
+              {% if project.github_url %}
+              <a href="{{ project.github_url }}" target="_blank" rel="noopener noreferrer">GitHub</a>
+              {% endif %}
+              {% if project.demo_url %}
+              <a href="{{ project.demo_url }}" target="_blank" rel="noopener noreferrer">Live Demo</a>
+              {% endif %}
+            </div>
+          </div>
+        </article>
+        {% empty %}
+        <div class="empty-state">
+          <h3>No projects on this profile yet</h3>
+          <p>Project pages are a great way to preserve campus knowledge and help future teams continue the work.</p>
+          {% if request.user == user %}
+          <a href="{% url 'create-project' %}" class="btn btn--main">Add Your First Project</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    {% include 'base/activity_component.html' %}
+  </div>
+</main>
+{% endblock content %}
+

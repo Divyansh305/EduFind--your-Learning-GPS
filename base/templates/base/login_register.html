@@ -1,0 +1,151 @@
+{% extends 'main.html' %}
+
+{% block title %}{% if page == 'login' %}Login{% else %}Register{% endif %} | EduFind{% endblock %}
+
+{% block content %}
+<main class="auth-page layout layout--stacked">
+  <div class="container container--wide">
+    <section class="authShell">
+      <aside class="authShowcase">
+        <div class="authShowcase__intro">
+          <p class="authShowcase__eyebrow">Campus builder directory</p>
+          <h1>{{ auth_heading }}</h1>
+          <p>{{ auth_copy }}</p>
+        </div>
+
+        <div class="authMetricGrid">
+          {% for stat in auth_metrics %}
+          <article class="authMetric">
+            <strong>{{ stat.value }}</strong>
+            <span>{{ stat.label }}</span>
+          </article>
+          {% endfor %}
+        </div>
+
+        <div class="authShowcase__features">
+          {% for item in auth_highlights %}
+          <div class="authFeature">
+            <span></span>
+            <p>{{ item }}</p>
+          </div>
+          {% endfor %}
+        </div>
+
+        <div class="authPreviewGrid">
+          <section class="authPreviewCard">
+            <div class="authPreviewCard__header">
+              <p class="section-label">Active Communities</p>
+              <a href="{% url 'home' %}">Explore</a>
+            </div>
+            <div class="authPreviewList">
+              {% for room in auth_rooms %}
+              <article class="authPreviewItem">
+                <div>
+                  <strong>{{ room.name }}</strong>
+                  <span>{{ room.topic.name|default:"Community" }}</span>
+                </div>
+                <small>{{ room.member_count }} members</small>
+              </article>
+              {% empty %}
+              <article class="authPreviewItem">
+                <div>
+                  <strong>No communities yet</strong>
+                  <span>Start the first one after signing in</span>
+                </div>
+              </article>
+              {% endfor %}
+            </div>
+          </section>
+
+          <section class="authPreviewCard">
+            <div class="authPreviewCard__header">
+              <p class="section-label">Project Momentum</p>
+              <a href="{% url 'developers' %}">Builders</a>
+            </div>
+            <div class="authPreviewList">
+              {% for project in auth_projects %}
+              <article class="authPreviewItem">
+                <div>
+                  <strong>{{ project.title }}</strong>
+                  <span>{{ project.owner.display_name }}</span>
+                </div>
+                <small>{% if project.looking_for_collaborators %}Open to collaborators{% else %}Archived{% endif %}</small>
+              </article>
+              {% empty %}
+              <article class="authPreviewItem">
+                <div>
+                  <strong>No projects yet</strong>
+                  <span>Showcase work once your account is ready</span>
+                </div>
+              </article>
+              {% endfor %}
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <section class="authCard">
+        <div class="authCard__header">
+          <a href="{% url 'home' %}" class="authCard__back">Back to Home</a>
+          <div>
+            <p class="section-label">{% if page == 'login' %}Welcome Back{% else %}Join EduFind{% endif %}</p>
+            <h2>{{ auth_cta }}</h2>
+            <p>{% if page == 'login' %}Use your email and password to continue where you left off.{% else %}Create your developer profile and start showing what you build on campus.{% endif %}</p>
+          </div>
+        </div>
+
+        {% if page == 'login' %}
+        <form class="form authForm" action="{{ request.get_full_path }}" method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next_url|default:'' }}" />
+
+          <div class="form__group">
+            <label for="login-email">College email</label>
+            <input id="login-email" name="email" type="email" placeholder="you@college.edu" required />
+          </div>
+          <div class="form__group">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" placeholder="Enter your password" required />
+          </div>
+
+          <button class="btn btn--main btn--full" type="submit">{{ auth_cta }}</button>
+        </form>
+        {% else %}
+        <form class="form authForm" action="{{ request.get_full_path }}" method="POST">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next_url|default:'' }}" />
+
+          {% if form.non_field_errors %}
+          <div class="form__errorList">
+            {% for error in form.non_field_errors %}
+            <p class="form__error">{{ error }}</p>
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% for field in form %}
+          <div class="form__group">
+            <label>{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+            <p class="form__hint">{{ field.help_text }}</p>
+            {% endif %}
+            {% for error in field.errors %}
+            <p class="form__error">{{ error }}</p>
+            {% endfor %}
+          </div>
+          {% endfor %}
+
+          <button class="btn btn--main btn--full" type="submit">{{ auth_cta }}</button>
+        </form>
+        {% endif %}
+
+        <div class="authCard__footer">
+          <p>{{ auth_secondary_prompt }}</p>
+          <a href="{{ auth_secondary_url }}" class="btn btn--link">{{ auth_secondary_label }}</a>
+        </div>
+      </section>
+    </section>
+  </div>
+</main>
+{% endblock content %}

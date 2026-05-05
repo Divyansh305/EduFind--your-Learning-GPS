@@ -1,0 +1,37 @@
+{% for room in rooms %}
+<article class="communityCard">
+    <div class="communityCard__top">
+        <div>
+            <p class="section-label">{{ room.topic.name|default:"Community" }}</p>
+            <a href="{% url 'room' room.id %}" class="communityCard__title">{{ room.name }}</a>
+        </div>
+        <span class="communityCard__time">{{ room.created|timesince }} ago</span>
+    </div>
+
+    <p class="communityCard__description">{{ room.description|default:"No community description yet." }}</p>
+
+    <div class="communityCard__footer">
+        {% if room.host %}
+        <a href="{% url 'user-profile' room.host.id %}" class="roomListRoom__author">
+            <div class="avatar avatar--small">
+                <img src="{{room.host.avatar.url}}" alt="{{ room.host.display_name }}" />
+            </div>
+            <span>{{ room.host.display_name }}</span>
+        </a>
+        {% else %}
+        <span class="communityCard__ghost">Community host unavailable</span>
+        {% endif %}
+
+        <div class="communityCard__meta">
+            <span>{{ room.member_count }} members</span>
+            <a href="{% url 'room' room.id %}">Join discussion</a>
+        </div>
+    </div>
+</article>
+{% empty %}
+<div class="empty-state">
+    <h3>No communities matched this search</h3>
+    <p>Try a broader keyword or start the first community around a stack, club, or problem area on campus.</p>
+    <a href="{% url 'create-room' %}" class="btn btn--main">Start a Community</a>
+</div>
+{% endfor %}

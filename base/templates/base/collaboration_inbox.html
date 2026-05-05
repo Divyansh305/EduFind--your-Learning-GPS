@@ -1,0 +1,196 @@
+{% extends 'main.html' %}
+
+{% block title %}Collaboration Inbox | EduFind{% endblock %}
+
+{% block content %}
+<main class="layout layout--stacked">
+  <div class="container container--wide">
+    <section class="pageHero">
+      <div>
+        <p class="section-label">Collaboration inbox</p>
+        <h1>Run your project collaboration workflow.</h1>
+        <p>Review incoming requests, track the projects you own, and follow the collaboration requests you already sent to other builders.</p>
+        <div class="pageHero__actions">
+          <a href="{% url 'create-project' %}" class="btn btn--main">Create Project</a>
+          <a href="{% url 'user-profile' request.user.id %}" class="btn btn--ghost">Open My Profile</a>
+        </div>
+      </div>
+
+      <div class="pageHero__stats">
+        <article class="statCard statCard--inline">
+          <strong>{{ incoming_pending_count }}</strong>
+          <span>Pending Incoming</span>
+        </article>
+        <article class="statCard statCard--inline">
+          <strong>{{ outgoing_pending_count }}</strong>
+          <span>Pending Outgoing</span>
+        </article>
+        <article class="statCard statCard--inline">
+          <strong>{{ joined_projects|length }}</strong>
+          <span>Joined Projects</span>
+        </article>
+      </div>
+    </section>
+
+    <div class="inboxColumns">
+      <section class="projectDetailPanel">
+        <div class="projectDetailPanel__header">
+          <div>
+            <p class="section-label">Incoming</p>
+            <h3>Requests on your projects</h3>
+          </div>
+        </div>
+
+        <div class="requestList">
+          {% for item in incoming_requests %}
+          <article class="requestCard">
+            <div class="requestCard__header">
+              <div>
+                <a href="{% url 'project-detail' item.project.id %}" class="directoryCard__link">{{ item.project.title }}</a>
+                <p class="communityCard__ghost">from <a href="{% url 'user-profile' item.applicant.id %}">{{ item.applicant.display_name }}</a></p>
+              </div>
+              <span class="badge{% if item.status == 'accepted' %} badge--success{% elif item.status == 'declined' %} badge--muted{% endif %}">
+                {{ item.get_status_display }}
+              </span>
+            </div>
+            <p>{{ item.message }}</p>
+            <small>{{ item.updated|timesince }} ago</small>
+            {% if item.status == 'pending' %}
+            <div class="requestCard__actions">
+              <form method="POST" action="{% url 'manage-project-request' item.project.id item.id 'accept' %}" class="inlineForm">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                <button class="btn btn--main" type="submit">Accept</button>
+              </form>
+              <form method="POST" action="{% url 'manage-project-request' item.project.id item.id 'decline' %}" class="inlineForm">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}" />
+                <button class="btn btn--ghost" type="submit">Decline</button>
+              </form>
+            </div>
+            {% endif %}
+          </article>
+          {% empty %}
+          <div class="empty-state empty-state--compact">
+            <h3>No incoming requests yet</h3>
+            <p>Once your projects start attracting contributors, their requests will show up here.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="projectDetailPanel">
+        <div class="projectDetailPanel__header">
+          <div>
+            <p class="section-label">Outgoing</p>
+            <h3>Your project applications</h3>
+          </div>
+        </div>
+
+        <div class="requestList">
+          {% for item in outgoing_requests %}
+          <article class="requestCard">
+            <div class="requestCard__header">
+              <div>
+                <a href="{% url 'project-detail' item.project.id %}" class="directoryCard__link">{{ item.project.title }}</a>
+                <p class="communityCard__ghost">owned by <a href="{% url 'user-profile' item.project.owner.id %}">{{ item.project.owner.display_name }}</a></p>
+              </div>
+              <span class="badge{% if item.status == 'accepted' %} badge--success{% elif item.status == 'declined' %} badge--muted{% endif %}">
+                {{ item.get_status_display }}
+              </span>
+            </div>
+            <p>{{ item.message }}</p>
+            <small>{{ item.updated|timesince }} ago</small>
+          </article>
+          {% empty %}
+          <div class="empty-state empty-state--compact">
+            <h3>No outgoing requests yet</h3>
+            <p>Use project workspaces to apply for collaboration on campus projects that match your skills.</p>
+          </div>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <div class="roomList__header section-spacer">
+      <div>
+        <h2>Projects You Own</h2>
+        <p>Track which projects are open, how many collaborators joined, and where requests are building up.</p>
+      </div>
+    </div>
+
+    <div class="projectGrid">
+      {% for project in owned_projects %}
+      <article class="projectCard">
+        <div class="projectCard__header">
+          <div>
+            <p class="section-label">{{ project.topic.name|default:"Student project" }}</p>
+            <h3>{{ project.title }}</h3>
+          </div>
+          {% if project.looking_for_collaborators %}
+          <span class="badge">Open to collaborators</span>
+          {% endif %}
+        </div>
+        <p class="projectCard__summary">{{ project.summary }}</p>
+        {% if project.collaboration_needs %}
+        <p class="projectCard__support">Needs: {{ project.collaboration_needs }}</p>
+        {% endif %}
+        <div class="projectCard__footer">
+          <div class="projectCard__owner">
+            <span class="communityCard__ghost">{{ project.collaborators_total }} collaborators</span>
+            <span class="communityCard__ghost">{{ project.pending_request_total }} pending</span>
+          </div>
+          <div class="projectCard__links">
+            <a href="{% url 'project-detail' project.id %}">Open workspace</a>
+            <a href="{% url 'update-project' project.id %}">Edit</a>
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <div class="empty-state">
+        <h3>No owned projects yet</h3>
+        <p>Create one project so collaborators on campus have somewhere structured to apply.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="roomList__header section-spacer">
+      <div>
+        <h2>Projects You Joined</h2>
+        <p>Accepted requests become visible here so your participation is easy to track.</p>
+      </div>
+    </div>
+
+    <div class="projectGrid">
+      {% for project in joined_projects %}
+      <article class="projectCard">
+        <div class="projectCard__header">
+          <div>
+            <p class="section-label">{{ project.topic.name|default:"Student project" }}</p>
+            <h3>{{ project.title }}</h3>
+          </div>
+          <span class="badge badge--success">Collaborator</span>
+        </div>
+        <p class="projectCard__summary">{{ project.summary }}</p>
+        <div class="projectCard__footer">
+          <a href="{% url 'user-profile' project.owner.id %}" class="roomListRoom__author">
+            <div class="avatar avatar--small">
+              <img src="{{ project.owner.avatar.url }}" alt="{{ project.owner.display_name }}" />
+            </div>
+            <span>{{ project.owner.display_name }}</span>
+          </a>
+          <div class="projectCard__links">
+            <a href="{% url 'project-detail' project.id %}">Open workspace</a>
+          </div>
+        </div>
+      </article>
+      {% empty %}
+      <div class="empty-state">
+        <h3>No accepted collaborations yet</h3>
+        <p>Once owners approve your requests, those project workspaces will appear here.</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+{% endblock content %}
